@@ -16,8 +16,8 @@ import {
   ensureMigrations,
 } from './bookmarks-db.js';
 import { openDb } from './db.js';
-import { pathExists, readJson } from './fs.js';
-import { bookmarkMediaDir, bookmarkMediaManifestPath, twitterBookmarksIndexPath } from './paths.js';
+import { appendLine, pathExists, readJson } from './fs.js';
+import { bookmarkMediaDir, bookmarkMediaManifestPath, dataDir, twitterBookmarksIndexPath } from './paths.js';
 import type { MediaFetchEntry, MediaFetchManifest } from './bookmark-media.js';
 import { WEB_CSS } from './web-styles.js';
 import { createUnbookmarker } from './x-unbookmark.js';
@@ -1518,6 +1518,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, state: W
       remote = result.status;
     }
 
+    // Like the archive of `ft sync --prune`, but only the ids: mirrors read the
+    // pruned-*.jsonl files to learn which bookmarks are gone. Written first, so
+    // that no removal goes unrecorded.
+    await appendLine(path.join(dataDir(), 'pruned-web.jsonl'), JSON.stringify({ id, tweetId: bookmark.tweetId }));
     const deleted = await deleteBookmark(id);
     if (!deleted) {
       json(res, { error: 'not found' }, 404);
