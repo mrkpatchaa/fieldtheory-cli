@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { rmSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -459,6 +459,9 @@ test('DELETE /api/bookmarks/:id removes the bookmark on X before the local archi
         assert.deepEqual({ deleted: body.deleted, remote: body.remote }, { deleted: true, remote: 'removed' });
         assert.deepEqual(calls, ['2']);
         assert.equal((await fetch(`${base}/api/bookmarks/2`)).status, 404);
+        // Mirrors read the pruned-*.jsonl files to learn what is gone. Only the ids are kept.
+        const record = await readFile(path.join(process.env.FT_DATA_DIR!, 'pruned-web.jsonl'), 'utf8');
+        assert.deepEqual(JSON.parse(record), { id: '2', tweetId: '2' });
     }, { unbookmark });
 });
 
